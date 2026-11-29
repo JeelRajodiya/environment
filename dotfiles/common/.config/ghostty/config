@@ -1,7 +1,4 @@
-# This binds Control + Enter to toggle or open a new Ghostty window globally
-
 font-family = JetBrainsMono Nerd Font Mono
-keybind = global:ctrl+enter=new_window
 keybind = ctrl+m=csi:109;6u
 theme = One Half Dark
 cursor-style = block
