@@ -3,9 +3,9 @@
   "sounds": {
     "enabled": true
   },
-  "font_size": 17.0,
-  "font_ligatures": false,
+  "font_size": 17,
+  "font_ligatures": true,
   "telemetry": false,
-  "minimum_contrast": 1.0,
+  "minimum_contrast": 1,
   "appearance": "dark"
 }
