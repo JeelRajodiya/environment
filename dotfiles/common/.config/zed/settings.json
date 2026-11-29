@@ -25,8 +25,8 @@
     "dock": "left",
     "tree_view": true
   },
-  "agent_buffer_font_size": 13.0,
-  "agent_ui_font_size": 14.0,
+  "agent_buffer_font_size": 16.0,
+  "agent_ui_font_size": 16.0,
   "buffer_line_height": "comfortable",
   "project_panel": {
     "dock": "left",
@@ -43,6 +43,10 @@
       "type": "registry"
     },
     "claude-acp": {
+      "default_config_options": {
+        "model": "sonnet",
+        "ultracode": false
+      },
       "type": "registry",
     },
   },
@@ -77,7 +81,9 @@
       "enable_thinking": true,
       "effort": "MEDIUM"
     },
-    "sidebar_side": "right",
+    "threads_sidebar": {
+      "position": "right"
+    },
     "dock": "right",
     "enabled": true,
     "button": true,
@@ -102,7 +108,7 @@
       "tab_size": 2,
     },
   },
-  "ui_font_size": 14.0,
+  "ui_font_size": 16.0,
   "buffer_font_size": 14.0,
 
   "dap": {
