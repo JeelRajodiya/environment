@@ -25,8 +25,8 @@
     "dock": "left",
     "tree_view": true
   },
-  "agent_buffer_font_size": 16.0,
-  "agent_ui_font_size": 16.0,
+  "agent_buffer_font_size": 18.0,
+  "agent_ui_font_size": 18.0,
   "buffer_line_height": "comfortable",
   "project_panel": {
     "dock": "left",
@@ -61,7 +61,7 @@
   },
   "vim_mode": true,
   "terminal": {
-    "font_size": 14.0,
+    "font_size": 20.0,
     "font_family": "JetBrainsMonoNL Nerd Font Propo",
   },
   "telemetry": {
@@ -108,8 +108,8 @@
       "tab_size": 2,
     },
   },
-  "ui_font_size": 16.0,
-  "buffer_font_size": 14.0,
+  "ui_font_size": 18.0,
+  "buffer_font_size": 20.0,
 
   "dap": {
     "CodeLLDB": {
