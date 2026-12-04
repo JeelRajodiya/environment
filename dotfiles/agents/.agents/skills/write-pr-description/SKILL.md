@@ -5,45 +5,102 @@ description: Draft or revise GitHub pull request titles and descriptions. Use wh
 
 # Write a PR Description
 
-Ground the description in the actual change and the user's stated motivation. Preserve more specific user or repository conventions when they are provided.
+Write for a reviewer who has **never seen the failing case**: they do not know the table names, the benchmark, the plan, or the internal rule names. After reading, they should know what goes wrong, where in the code, how the change fixes it, and what evidence shows it works.
 
-Keep the description concise and build a clear narrative:
+Ground the description in the actual change and the user's stated motivation. Preserve more specific user or repository conventions when they are provided. If the existing PR description has images or charts, keep them.
 
-1. Use two or three sentences to explain **why** the change was needed.
-2. Use two or three sentences to explain **what** changed and how it addresses the issue.
-3. Explain the issue with concrete examples at the level of detail needed to prove the problem and the fix. Prefer one base example that develops from the old behavior into the new behavior instead of several unrelated examples.
-4. if the existing PR description has some images/charts keep them there. don't remove them as you write the new description.
+## Format
 
-## Build an Evidence Chain
+Use these bold sections, in this order. Each section is two to four short sentences, plus at most one code block or table.
 
-Before drafting a detailed example, trace the behavior through the changed code. Do not infer intermediate plans, serialized values, argument lists, or runtime output from the final result alone.
+```
+**Problem**
 
-When a change crosses layers or alters a representation, show the relevant end-to-end chain. Adapt the stage names to the system, but normally include:
+<What the component does, in plain words, with a tiny generic example.>
+<Where it goes wrong: the exact limit, branch or assumption, linked to the line.>
 
-1. the smallest realistic user input, query, request, or API call that exposes the issue;
-2. the logical plan, AST, request object, or other first internal representation;
-3. each serialization or interface boundary, including exactly where values are split, reordered, flattened, wrapped, or otherwise lose information;
-4. the receiving side's reconstruction, normalization, fallback, or fixup steps;
-5. the final arguments, state, or output produced by the old path;
-6. the same boundaries after the change, showing where the new representation removes or relocates the old work.
+<Optional: one schematic before/after sketch in a code block.>
 
-Use **bold, title-case phase labels** when a detailed example moves between clearly distinct states or stages. Prefer paired labels that make the contrast obvious, such as **Before: Split Representation** and **After: Ordered Representation**, or labels tailored to the system such as **Producer**, **Serialized Boundary**, and **Consumer**. Place each label immediately before the explanation and snapshots for that phase. Do not add headings to every short paragraph or simple example.
+<The visible effect: which cases fail and how (out of memory, wrong rows, an error).>
 
-At each important boundary, show a small snapshot such as an argument list, plan fragment, serialized object, or before/after value. Make added placeholders, appended values, removed values, reordered elements, defaults, and redundant transformations visible. Explain both **what** changes and **why** that stage performs it.
+**Fix**
 
-Name the exact methods or symbols responsible for important transitions. When updating an existing PR, link those names to the relevant changed lines in the PR's Files view. If a stable PR line link is unavailable, use an immutable head-commit line link. When no PR exists yet, use literal `file:line` references and replace them with links after the PR is created.
+<What changed, linked to the new code.> <What stays the same, and why any old
+guard is kept.>
 
-Keep examples source-grounded. If a plan fragment or value snapshot is simplified rather than copied from observed output or a test, label it as schematic. Use additional examples only when they demonstrate a genuinely different behavior that the base example cannot cover.
+**Result**
 
-For a simple one-layer change, do not manufacture a long pipeline. Use one or two sentences followed by a small code block when exact input, output, or syntax is useful.
+<Where and how it was measured.>
 
-Use short paragraphs. Highlight important terms with **bold**, use code blocks for examples, and use bullets only for a compact list of changes or issues.
+| Case | Correct | <metric> | <metric> |
+|---|---|---|---|
+| ... | yes | before → after | before → after |
 
-If the body needs a heading, use **bold title-case text**, not a Markdown `#` heading.
+<Costs or side effects (for example slower planning), and anything not verified.>
 
-Do not include:
+<One short paragraph on tests: what the new test checks, which expected outputs
+changed and why the new ones are right, which suites are unchanged.>
+```
+
+Leave out **Result** when nothing was measured; then say in **Fix** what was checked and what was not.
+
+## Plain Language
+
+- Explain each internal name (a rule, flag, operator or service) the first time, in plain words: "Calcite's rule `JOIN_PUSH_TRANSITIVE_PREDICATES` copies a filter across a join".
+- Replace domain names with generic ones (`a`, `b`, `k`) in examples. Name real queries, tables or customers only to say where the problem showed up.
+- Show no plan dumps, log excerpts or stack traces. Reduce a plan to a few readable lines and label it schematic.
+- Prefer one base example that develops from the old behavior into the new one, with **Before:** and **After:** lines, over several unrelated examples.
+- Use short sentences and common words (CEFR B2). Bold only the few terms that carry the point.
+
+## Ground It First
+
+Before writing, trace the behavior through the changed code. Do not infer intermediate plans, values or runtime output from the final result alone. For a change that crosses layers, work out the full chain (input, internal representation, each boundary, the receiving side, the output) for yourself, then put in the body only the steps the reader needs to follow the fix, as a short schematic.
+
+Every number in **Result** must come from a run, a log or a test you saw. Say plainly what was not run or not measured.
+
+## Links
+
+Link the line where the problem is and the code that fixes it. When updating an existing PR, link to the changed lines in the PR's Files view; if a stable link is not available, use an immutable head-commit line link. When no PR exists yet, use literal `file:line` references and replace them with links after the PR is created.
+
+## Example
+
+From e6data/e6-query-engine#2890 (shortened):
+
+```
+**Problem**
+
+The planner can copy a filter across a join. For `a JOIN b ON a.k = b.k WHERE a.k
+BETWEEN 1 AND 100`, it also adds `b.k BETWEEN 1 AND 100`, so only the matching rows
+of `b` are read. Calcite's rule `JOIN_PUSH_TRANSITIVE_PREDICATES` does this, and we
+run it with a fixed budget of **10 uses for the whole query** ([link]).
+
+A query that repeats the same joins many times, for example in several `UNION ALL`
+branches, needs more than 10 uses, so the last branches read the **whole table**:
+
+    Before:  branches 1–4 read only b rows with k BETWEEN 1 AND 100
+             branches 5–6 read all of b         <- budget used up
+    After:   all 6 branches read only the matching rows of b
+
+In three benchmark queries the unfiltered table has about 400M rows, and the
+executor runs out of memory.
+
+**Fix**
+
+The budget now grows with the query: `max(10, 2 × number of joins)` ([link]).
+Queries with 5 joins or fewer keep the old budget of 10. A budget still exists, so
+it still stops the endless loop it was added for.
+
+**Result**
+
+| Query | Rows match expected | Peak executor memory | Total time |
+|---|---|---|---|
+| 0744 | yes | 103.7 GB → 40.2 GB | 267 s → 224 s |
+```
+
+## Do Not Include
 
 - detailed file-by-file changelogs;
 - test instructions;
 - long or exhaustive bullet lists;
+- Markdown `#` headings (use bold text);
 - AI attribution footers.
