@@ -7,7 +7,7 @@ description: Draft or revise GitHub pull request titles and descriptions. Use wh
 
 Write for a reviewer who has **never seen the failing case**: they do not know the table names, the benchmark, the plan, or the internal rule names. After reading, they should know what goes wrong, where in the code, how the change fixes it, and what evidence shows it works.
 
-Ground the description in the actual change and the user's stated motivation. Preserve more specific user or repository conventions when they are provided. If the existing PR description has images or charts, keep them.
+Ground the description in the actual change and the user's stated motivation. Preserve more specific user or repository conventions when they are provided; when the repository has a PR template (for example `.github/pull_request_template.md`), follow it. If the existing PR description has images or charts, keep them.
 
 ## Format
 
@@ -47,7 +47,7 @@ Leave out **Result** when nothing was measured; then say in **Fix** what was che
 ## Plain Language
 
 - Explain each internal name (a rule, flag, operator or service) the first time, in plain words: "Calcite's rule `JOIN_PUSH_TRANSITIVE_PREDICATES` copies a filter across a join".
-- Replace domain names with generic ones (`a`, `b`, `k`) in examples. Name real queries, tables or customers only to say where the problem showed up.
+- In examples, use short meaningful names (`orders`, `customers`, `cust_id`), not single letters or `$1`, so the reader does not have to keep a mapping in mind. Name real benchmark queries, tables or customers only to say where the problem showed up.
 - Show no plan dumps, log excerpts or stack traces. Reduce a plan to a few readable lines and label it schematic.
 - Prefer one base example that develops from the old behavior into the new one, with **Before:** and **After:** lines, over several unrelated examples.
 - Use short sentences and common words (CEFR B2). Bold only the few terms that carry the point.
@@ -64,22 +64,23 @@ Link the line where the problem is and the code that fixes it. When updating an 
 
 ## Example
 
-From e6data/e6-query-engine#2890 (shortened):
+From e6data/e6-query-engine#2890 (shortened, names changed):
 
 ```
 **Problem**
 
-The planner can copy a filter across a join. For `a JOIN b ON a.k = b.k WHERE a.k
-BETWEEN 1 AND 100`, it also adds `b.k BETWEEN 1 AND 100`, so only the matching rows
-of `b` are read. Calcite's rule `JOIN_PUSH_TRANSITIVE_PREDICATES` does this, and we
+The planner can copy a filter across a join. For `orders JOIN customers ON
+orders.cust_id = customers.cust_id WHERE orders.cust_id BETWEEN 1 AND 100`, it also
+adds `customers.cust_id BETWEEN 1 AND 100`, so only the matching rows of `customers`
+are read. Calcite's rule `JOIN_PUSH_TRANSITIVE_PREDICATES` does this, and we
 run it with a fixed budget of **10 uses for the whole query** ([link]).
 
 A query that repeats the same joins many times, for example in several `UNION ALL`
 branches, needs more than 10 uses, so the last branches read the **whole table**:
 
-    Before:  branches 1–4 read only b rows with k BETWEEN 1 AND 100
-             branches 5–6 read all of b         <- budget used up
-    After:   all 6 branches read only the matching rows of b
+    Before:  branches 1–4 read only customers with cust_id BETWEEN 1 AND 100
+             branches 5–6 read all of customers       <- budget used up
+    After:   all 6 branches read only the matching customers
 
 In three benchmark queries the unfiltered table has about 400M rows, and the
 executor runs out of memory.
